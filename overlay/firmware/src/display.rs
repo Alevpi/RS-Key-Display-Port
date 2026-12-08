@@ -165,7 +165,7 @@ impl TouchPad for Touch {
     /// here is rotation 0).
     fn read(&mut self) -> Option<rsk_ui::Point> {
         #[cfg(display_tp = "cst816t")]
-        { return self.read_cst816t_report(); }
+        { self.read_cst816t_report() }
         #[cfg(not(display_tp = "cst816t"))]
         { self.read_report() }
     }
