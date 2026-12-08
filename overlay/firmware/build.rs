@@ -590,7 +590,7 @@ fn main() {
             other => panic!("DISPLAY_TP_CHIP: {other:?} (want cst328 or cst3530)"),
         }
         println!("cargo:rustc-cfg=display_tp=\"{chip}\"");
-        println!("cargo:rustc-check-cfg=cfg(display_tp, values(\"cst328\", \"cst3530\"))");
+        println!("cargo:rustc-check-cfg=cfg(display_tp, values(\"cst328\", \"cst3530\", \"cst816t\"))");
     }
 
     // Display knobs flow from `board.toml`/env var into PK_DISPLAY_*; any change
