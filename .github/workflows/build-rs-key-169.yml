@@ -1,0 +1,45 @@
+name: Build integrated RS-Key firmware for Waveshare 1.69
+on:
+  push:
+    branches: [integration/rs-key-169]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port repository
+        uses: actions/checkout@v4
+      - name: Checkout pinned upstream RS-Key (read-only source)
+        uses: actions/checkout@v4
+        with:
+          repository: TheMaxMur/RS-Key
+          ref: 174509cbb5cb9552eee2addaa9834b0100457573
+          path: upstream
+      - name: Apply 1.69 board port in CI workspace only
+        run: |
+          cp -a overlay/. upstream/
+          test "$(git -C upstream rev-parse HEAD)" = "174509cbb5cb9552eee2addaa9834b0100457573"
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build full RS-Key display firmware
+        working-directory: upstream
+        env:
+          BOARD: waveshare-touch-lcd-169
+          LED_KIND: none
+          FLASH_SIZE: 16M
+          WAKE_PIN: none
+          DISPLAY_TP_CHIP: cst816t
+        run: nix build --impure .#firmware-display --print-build-logs
+      - name: Publish UF2 and ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: rs-key-firmware-waveshare-169
+          path: |
+            upstream/result/firmware-display.uf2
+            upstream/result/firmware-display.elf
+          if-no-files-found: error
+          retention-days: 30
