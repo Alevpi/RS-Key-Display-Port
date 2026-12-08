@@ -83,10 +83,12 @@ struct BoardConfig {
 
 fn read_board() -> Option<BoardConfig> {
     let name = env::var("BOARD").ok()?;
-    let path = format!("boards/{name}.toml");
-    let raw =
-        fs::read_to_string(&path).unwrap_or_else(|_| panic!("BOARD={name:?}: cannot read {path}"));
-    println!("cargo:rerun-if-changed={path}");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("boards")
+        .join(format!("{name}.toml"));
+    let raw = fs::read_to_string(&path)
+        .unwrap_or_else(|_| panic!("BOARD={name:?}: cannot read {}", path.display()));
+    println!("cargo:rerun-if-changed={}", path.display());
     Some(parse_toml(&raw))
 }
 
@@ -587,7 +589,7 @@ fn main() {
             .unwrap_or_else(|| "cst328".to_string());
         match chip.as_str() {
             "cst328" | "cst3530" | "cst816t" => {}
-            other => panic!("DISPLAY_TP_CHIP: {other:?} (want cst328 or cst3530)"),
+            other => panic!("DISPLAY_TP_CHIP: {other:?} (want cst328, cst3530 or cst816t)"),
         }
         println!("cargo:rustc-cfg=display_tp=\"{chip}\"");
         println!("cargo:rustc-check-cfg=cfg(display_tp, values(\"cst328\", \"cst3530\", \"cst816t\"))");
