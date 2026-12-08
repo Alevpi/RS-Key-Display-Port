@@ -21,6 +21,7 @@ jobs:
         run: |
           cp -a overlay/. upstream/
           test "$(git -C upstream rev-parse HEAD)" = "174509cbb5cb9552eee2addaa9834b0100457573"
+          test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
       - name: Install Nix
         uses: cachix/install-nix-action@v30
         with:
