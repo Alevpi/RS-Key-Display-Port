@@ -361,7 +361,7 @@ const _: () = assert!(
             BUILD_DISPLAY_BL_PWM_SLICE,
             BUILD_DISPLAY_BL_PWM_CHANNEL
         ),
-        (16, 0, 0) | (17, 0, 1) | (18, 1, 0) | (19, 1, 1) | (20, 2, 0) | (21, 2, 1)
+        (16, 0, 0) | (17, 0, 1) | (18, 1, 0) | (19, 1, 1) | (20, 2, 0) | (21, 2, 1) | (25, 4, 1)
     ),
     "unsupported backlight PWM config (BL_PIN, SLICE, CHANNEL) — \
      see the Pwm::new_output_* match in main.rs for the supported set"
