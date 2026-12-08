@@ -715,8 +715,8 @@ pub enum AdjustKey {
 /// land on the first row.
 const ROW_X: u16 = 13;
 const ROW_W: u16 = PANEL_W - 2 * ROW_X;
-const ROW_H: u16 = 32;
-const ROW_GAP: u16 = 4;
+const ROW_H: u16 = 29;
+const ROW_GAP: u16 = 2;
 const ROW_Y0: u16 = CONTENT_TOP + CONTENT_GAP;
 /// Number of Root list rows (Display / Security / Firmware).
 pub const SETTINGS_ROWS: u16 = 3;
