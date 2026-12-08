@@ -500,14 +500,14 @@ pub const PIN_ROWS: u16 = 4;
 /// Key width.
 pub const PIN_KEY_W: u16 = 64;
 /// Key height.
-pub const PIN_KEY_H: u16 = 40;
+pub const PIN_KEY_H: u16 = 44;
 // Origin recomputed to keep the grid horizontally centred at the design's 7px gap:
 // X0 = (PANEL_W − (3·PIN_KEY_W + 2·PIN_GAP_X)) / 2 = (240 − 206) / 2 = 17, so the left and
 // right margins match (a `pin_grid_is_horizontally_centred` test guards it).
 const PIN_GRID_X0: u16 = 17;
-const PIN_GRID_Y0: u16 = 84;
+const PIN_GRID_Y0: u16 = 78;
 const PIN_GAP_X: u16 = 7;
-const PIN_GAP_Y: u16 = 7;
+const PIN_GAP_Y: u16 = 5;
 /// Cancel target, in the header above the grid — kept clear of the digit keys so a
 /// digit tap can never abandon entry.
 pub const PIN_CANCEL_RECT: Rect = Rect::new(8, 6, 40, 34);
