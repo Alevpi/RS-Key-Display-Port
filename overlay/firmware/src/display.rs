@@ -334,9 +334,8 @@ pub fn build(
     ];
     let panel = Panel::new(spi, cs, dc, rst, damage_key, invert, color_order);
 
-    // CST328 reset pulse (high → low → high), then normal reporting mode. The
-    // CST3530 wants the same pulse (10 ms low, 50 ms high by its BSP) and needs no
-    // mode write, so the only difference here is the second half.
+    // CST816T uses a 10 ms low / 100 ms high reset. The CST328 and CST3530
+    // share the reference-board pulse; only CST328 needs the normal-mode write.
     tp_rst.set_high();
     block_for(Duration::from_millis(10));
     tp_rst.set_low();
@@ -347,7 +346,7 @@ pub fn build(
     #[cfg(not(display_tp = "cst816t"))]
     block_for(Duration::from_millis(50));
     let touch = Touch { i2c };
-    #[cfg(not(display_tp = "cst3530"))]
+    #[cfg(not(any(display_tp = "cst3530", display_tp = "cst816t")))]
     let touch = {
         let mut touch = touch;
         touch.normal_mode();
