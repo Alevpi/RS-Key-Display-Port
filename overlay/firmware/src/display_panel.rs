@@ -55,7 +55,7 @@ impl SpiDisplayTx {
     }
 }
 
-/// The write-only panel after initialization. Complete frames use retained
+/// The 240×280 write-only panel after initialization. Complete frames use retained
 /// commands and two DMA bands; small animations use the raw direct path.
 pub(crate) struct Panel {
     spi: PioDisplayTx,
