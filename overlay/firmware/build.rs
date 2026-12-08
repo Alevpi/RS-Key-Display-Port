@@ -83,7 +83,7 @@ struct BoardConfig {
 
 fn read_board() -> Option<BoardConfig> {
     let name = env::var("BOARD").ok()?;
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    let path = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is set by Cargo"))
         .join("boards")
         .join(format!("{name}.toml"));
     let raw = fs::read_to_string(&path)
