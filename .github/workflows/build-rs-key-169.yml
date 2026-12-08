@@ -26,6 +26,18 @@ jobs:
           cp -a overlay/. upstream/
           test "$(git -C upstream rev-parse HEAD)" = "174509cbb5cb9552eee2addaa9834b0100457573"
           test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
+          # Nix flakes include Git-tracked source only. Stage and commit the overlay
+          # locally so the flake sees it; this commit exists only in this CI checkout.
+          git -C upstream add -f \
+            firmware/src/main.rs \
+            firmware/src/display.rs \
+            firmware/src/display_panel.rs \
+            firmware/build.rs \
+            firmware/boards/waveshare-touch-lcd-169.toml \
+            crates/rsk-ui/src/lib.rs \
+            crates/rsk-ui/src/touch.rs \
+            crates/rsk-ui/src/render/backup.rs
+          git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Waveshare 1.69 board overlay"
       - name: Install Nix
         uses: cachix/install-nix-action@v30
         with:
