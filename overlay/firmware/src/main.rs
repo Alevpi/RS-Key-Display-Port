@@ -246,6 +246,9 @@ const _: () = assert!(
 // The 1.69-inch port uses hardware SPI1 rather than the reference board's PIO link.
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_SPI_FREQ_HZ: u32 = env_u32(env!("PK_DISPLAY_SPI_FREQ_HZ"));
+/// RP2350 rated system clock; SPI1 no longer needs the PIO transport overclock.
+#[cfg(feature = "display")]
+const BUILD_DISPLAY_SYS_CLOCK_HZ: u32 = 150_000_000;
 #[cfg(feature = "display")]
 const BUILD_DISPLAY_CS: u8 = env_u16(env!("PK_DISPLAY_CS")) as u8;
 #[cfg(feature = "display")]
