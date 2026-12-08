@@ -115,8 +115,10 @@ impl Panel {
         block_for(Duration::from_micros(10));
         self._rst.set_high();
         block_for(Duration::from_millis(150));
+        self.command(0x01, &[]);
+        block_for(Duration::from_millis(150));
         self.command(0x11, &[]);
-        block_for(Duration::from_millis(10));
+        block_for(Duration::from_millis(120));
         self.command(
             0x36,
             &[if matches!(color_order, ColorOrder::Bgr) {
