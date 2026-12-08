@@ -35,7 +35,6 @@ static uint16_t tx = 0, ty = 0;
 static char pin_code[9] = {0};
 static uint8_t pin_len = 0;
 static bool pin_confirmed = false;
-static const char *status_text = "ENTER PIN";
 
 static void cmd(uint8_t c) {
     gpio_put(LCD_DC, 0); gpio_put(LCD_CS, 0);
@@ -101,56 +100,53 @@ static void centered_text(int x,int y,int w,const char *s,int scale,uint16_t col
 static void draw_button(int x,int y,int w,int h,const char *label,uint16_t color) {
     fill(x,y,w,h,GRAY);
     fill(x+2,y+2,w-4,h-4,color);
-    centered_text(x+2,y+2,w-4,label,3,WHITE);
+    int scale = (strlen(label)==1) ? 5 : 3;
+    centered_text(x+2,y+2,w-4,label,scale,WHITE);
 }
 static void draw_pin_display(void) {
-    fill(12,43,216,43,GRAY);
-    fill(14,45,212,39,DARK);
+    fill(8,6,224,38,GRAY);
+    fill(10,8,220,34,DARK);
     for(int i=0;i<8;i++) {
-        int cx=31+i*25;
+        int cx=30+i*25;
         uint16_t c=i<pin_len?CYAN:GRAY;
-        fill(cx-3,61,7,7,c);
+        fill(cx-4,21,8,8,c);
     }
 }
 static void screen(void) {
     fill(0,0,LCD_W,LCD_H,BLACK);
-    centered_text(0,12,LCD_W,"ENTER PIN",3,CYAN);
     draw_pin_display();
-    centered_text(0,87,LCD_W,status_text,2,pin_confirmed?GREEN:WHITE);
-    draw_button(15,111,56,38,"1",BLUE);
-    draw_button(92,111,56,38,"2",BLUE);
-    draw_button(169,111,56,38,"3",BLUE);
-    draw_button(15,155,56,38,"4",BLUE);
-    draw_button(92,155,56,38,"5",BLUE);
-    draw_button(169,155,56,38,"6",BLUE);
-    draw_button(15,199,56,38,"7",BLUE);
-    draw_button(92,199,56,38,"8",BLUE);
-    draw_button(169,199,56,38,"9",BLUE);
-    draw_button(15,243,56,32,"DEL",RED);
-    draw_button(92,243,56,32,"0",BLUE);
-    draw_button(169,243,56,32,"OK",GREEN);
+    draw_button(10,52,64,52,"1",BLUE);
+    draw_button(88,52,64,52,"2",BLUE);
+    draw_button(166,52,64,52,"3",BLUE);
+    draw_button(10,108,64,52,"4",BLUE);
+    draw_button(88,108,64,52,"5",BLUE);
+    draw_button(166,108,64,52,"6",BLUE);
+    draw_button(10,164,64,52,"7",BLUE);
+    draw_button(88,164,64,52,"8",BLUE);
+    draw_button(166,164,64,52,"9",BLUE);
+    draw_button(10,220,64,52,"DEL",RED);
+    draw_button(88,220,64,52,"0",BLUE);
+    draw_button(166,220,64,52,"OK",GREEN);
 }
 static void add_digit(char digit) {
     if(pin_confirmed){pin_len=0;pin_code[0]=0;pin_confirmed=false;}
     if(pin_len<8){pin_code[pin_len++]=digit;pin_code[pin_len]=0;}
-    status_text="ENTER PIN";
 }
 static void handle_touch(uint16_t x,uint16_t y) {
     /* Touch coordinates are expected in the panel's native 240x280 space. */
-    if(y>=111 && y<149) {
-        if(x>=15&&x<71)add_digit('1'); else if(x>=92&&x<148)add_digit('2'); else if(x>=169&&x<225)add_digit('3');
-    } else if(y>=155 && y<193) {
-        if(x>=15&&x<71)add_digit('4'); else if(x>=92&&x<148)add_digit('5'); else if(x>=169&&x<225)add_digit('6');
-    } else if(y>=199 && y<237) {
-        if(x>=15&&x<71)add_digit('7'); else if(x>=92&&x<148)add_digit('8'); else if(x>=169&&x<225)add_digit('9');
-    } else if(y>=243 && y<280) {
-        if(x>=15&&x<71) {
+    if(y>=52 && y<104) {
+        if(x>=10&&x<74)add_digit('1'); else if(x>=88&&x<152)add_digit('2'); else if(x>=166&&x<230)add_digit('3');
+    } else if(y>=108 && y<160) {
+        if(x>=10&&x<74)add_digit('4'); else if(x>=88&&x<152)add_digit('5'); else if(x>=166&&x<230)add_digit('6');
+    } else if(y>=164 && y<216) {
+        if(x>=10&&x<74)add_digit('7'); else if(x>=88&&x<152)add_digit('8'); else if(x>=166&&x<230)add_digit('9');
+    } else if(y>=220 && y<272) {
+        if(x>=10&&x<74) {
             if(pin_len){pin_len--;pin_code[pin_len]=0;}
-            pin_confirmed=false;status_text="ENTER PIN";
-        } else if(x>=92&&x<148) add_digit('0');
-        else if(x>=169&&x<225) {
-            if(pin_len>0){pin_confirmed=true;status_text="PIN READY";}
-            else status_text="ENTER PIN";
+            pin_confirmed=false;
+        } else if(x>=88&&x<152) add_digit('0');
+        else if(x>=166&&x<230) {
+            if(pin_len>0)pin_confirmed=true;
         }
     }
     screen();
