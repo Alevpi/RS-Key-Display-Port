@@ -70,8 +70,7 @@ pub struct PanelHw {
     pub cs: Output<'static>,
     pub dc: Output<'static>,
     pub rst: Output<'static>,
-    /// GPIO16 backlight, driven as PWM for brightness (constructed at zero duty so
-    /// the panel stays dark through init — no white flash).
+    /// Board-configured PWM backlight (constructed at zero duty through init).
     pub bl: Pwm<'static>,
 }
 
@@ -89,6 +88,7 @@ pub fn backlight_cfg(duty: u16) -> PwmConfig {
     let mut cfg = PwmConfig::default();
     cfg.top = BL_TOP;
     cfg.compare_a = duty.min(BL_TOP);
+    cfg.compare_b = duty.min(BL_TOP);
     cfg
 }
 
@@ -173,8 +173,7 @@ impl TouchPad for Touch {
 
 /// The board verbs and firmware globals the flow reaches through.
 pub struct DisplayHooks {
-    /// Backlight on GPIO16, driven as PWM for brightness control and held for the
-    /// device's lifetime (dropping it disconnects the pad → black panel).
+    /// Board-configured PWM backlight, held for the device's lifetime.
     bl: Pwm<'static>,
     // The CST328 reset (GPIO17), held so its pad isn't disconnected on drop (an
     // embassy `Output` sets funcsel = Null when dropped); never toggled after build.
