@@ -500,7 +500,7 @@ pub const PIN_ROWS: u16 = 4;
 /// Key width.
 pub const PIN_KEY_W: u16 = 64;
 /// Key height.
-pub const PIN_KEY_H: u16 = 48;
+pub const PIN_KEY_H: u16 = 40;
 // Origin recomputed to keep the grid horizontally centred at the design's 7px gap:
 // X0 = (PANEL_W − (3·PIN_KEY_W + 2·PIN_GAP_X)) / 2 = (240 − 206) / 2 = 17, so the left and
 // right margins match (a `pin_grid_is_horizontally_centred` test guards it).
@@ -1469,9 +1469,9 @@ pub enum BackupKey {
 
 /// The primary "Show recovery phrase" button on the Backup screen (shown only when
 /// [`BackupView::can_reveal`]).
-pub const BACKUP_REVEAL_RECT: Rect = Rect::new(16, 224, PANEL_W - 32, 40);
+pub const BACKUP_REVEAL_RECT: Rect = Rect::new(16, 180, PANEL_W - 32, 40);
 /// The "Seal backup" button below it.
-pub const BACKUP_SEAL_RECT: Rect = Rect::new(16, 268, PANEL_W - 32, 40);
+pub const BACKUP_SEAL_RECT: Rect = Rect::new(16, 228, PANEL_W - 32, 40);
 
 const _: () = {
     // Both action buttons sit in the content area, below the fact rows, disjoint, on-panel.
