@@ -1158,11 +1158,10 @@ async fn main(spawner: Spawner) {
         use embassy_rp::pwm::Pwm;
 
         use embassy_rp::spi::{Spi, Config as SpiConfig, Phase, Polarity};
-        let spi_cfg = SpiConfig {
-            frequency: BUILD_DISPLAY_SPI_FREQ_HZ,
-            phase: Phase::CaptureOnFirstTransition,
-            polarity: Polarity::IdleLow,
-        };
+        let mut spi_cfg = SpiConfig::default();
+        spi_cfg.frequency = BUILD_DISPLAY_SPI_FREQ_HZ;
+        spi_cfg.phase = Phase::CaptureOnFirstTransition;
+        spi_cfg.polarity = Polarity::IdleLow;
         let spi = display::SpiDisplayTx::new(
             Spi::new_blocking_txonly(p.SPI1, p.PIN_10, p.PIN_11, spi_cfg),
         );
