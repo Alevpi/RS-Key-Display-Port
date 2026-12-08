@@ -1032,7 +1032,7 @@ pub fn hit_nav(p: Point) -> Option<NavTab> {
 }
 
 /// List-row height (a lifted card holding icon + label + trailing + chevron).
-pub const LIST_ROW_H: u16 = 34;
+pub const LIST_ROW_H: u16 = 28;
 const LIST_ROW_GAP: u16 = 2;
 const LIST_ROW_X: u16 = 8;
 /// List-row width, inset from both panel edges.
