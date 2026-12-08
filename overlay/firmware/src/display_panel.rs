@@ -6,7 +6,7 @@
 use core::convert::Infallible;
 
 use embassy_futures::{block_on, poll_once};
-use embassy_rp::gpio::{Level, Output};
+use embassy_rp::gpio::Output;
 use embassy_rp::peripherals::SPI1;
 use embassy_rp::spi::{Blocking, Spi};
 use embassy_time::{Duration, block_for};
@@ -56,9 +56,9 @@ impl SpiDisplayTx {
 }
 
 /// The 240×280 write-only panel after initialization. Complete frames use retained
-/// commands and two DMA bands; small animations use the raw direct path.
+/// commands and two staging bands; small animations use the raw direct path.
 pub(crate) struct Panel {
-    spi: PioDisplayTx,
+    spi: SpiDisplayTx,
     cs: Output<'static>,
     dc: Output<'static>,
     // Keep the panel out of reset. Dropping an embassy GPIO output disconnects it.
@@ -78,7 +78,7 @@ impl Panel {
     // Panel construction needs all fixed hardware parts and display options.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
-        spi: PioDisplayTx,
+        spi: SpiDisplayTx,
         cs: Output<'static>,
         dc: Output<'static>,
         rst: Output<'static>,
