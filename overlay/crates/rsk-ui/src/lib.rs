@@ -1292,7 +1292,7 @@ pub enum RenameKey {
 const T9_COLS: u16 = 3;
 const T9_ROWS: u16 = 4;
 const T9_KEY_W: u16 = 70;
-const T9_KEY_H: u16 = 40;
+const T9_KEY_H: u16 = 38;
 const T9_GAP_X: u16 = 4;
 const T9_GAP_Y: u16 = 4;
 const T9_LEFT: u16 = (PANEL_W - T9_COLS * T9_KEY_W - (T9_COLS - 1) * T9_GAP_X) / 2;
