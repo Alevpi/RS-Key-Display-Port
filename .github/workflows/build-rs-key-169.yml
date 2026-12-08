@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: rs-key-169-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,12 +39,15 @@ jobs:
           WAKE_PIN: none
           DISPLAY_TP_CHIP: cst816t
         run: nix build --impure .#firmware-display --print-build-logs
+      - name: Stage firmware outputs
+        run: |
+          mkdir -p artifacts
+          cp -L upstream/result/firmware-display.uf2 artifacts/
+          cp -L upstream/result/firmware-display.elf artifacts/
       - name: Publish UF2 and ELF
         uses: actions/upload-artifact@v4
         with:
           name: rs-key-firmware-waveshare-169
-          path: |
-            upstream/result/firmware-display.uf2
-            upstream/result/firmware-display.elf
+          path: artifacts/*
           if-no-files-found: error
           retention-days: 30
