@@ -31,14 +31,14 @@ This board is different:
 - ST7789V2 over SPI1;
 - CST816T over I2C1 at 0x15.
 
-Do not reuse the upstream CST328/CST3530 register parser or its 2.8-inch panel dimensions. The working CST816T reader in `src/main.c` is the hardware-specific starting point. Touch coordinates must be normalized to the exact 240×280 coordinate system expected by the UI before hit-testing.
+Do not reuse the upstream CST328/CST3530 register parser or its 2.8-inch panel dimensions. The working CST816T reader in `src/main.c` is the hardware-specific starting point. Touch coordinates must be normalized to the exact 240×280 coordinate system expected by the UI before hit-testing. There is also a software geometry change to make: upstream `crates/rsk-ui/src/lib.rs` currently hard-codes `PANEL_W=240` and `PANEL_H=320`, and the retained scene renderer clips to those constants. The port must introduce a board-selected panel geometry (or a 1.69-specific patch) before the full UI can be used safely; simply cropping the 320-pixel frame would clip controls and invalidate touch hit boxes.
 
 ## Port sequence
 
 1. **Board UI polish** — finish the 1.69 keypad layout and verify touch hit boxes after the size change.
-2. **Bring in the upstream Rust firmware as a separate, pinned source revision** — keep the upstream repository read-only; all board changes belong in this port.
+2. **Build against a pinned upstream Rust source revision in CI** — check out `TheMaxMur/RS-Key` read-only at a recorded commit, apply only this port's patch set in the CI workspace, and keep all changes in this repository. Do not copy commits back to upstream.
 3. **Add a 1.69 board configuration** — RP2350A, 16 MB flash, LCD pins above, SPI1, CST816T pins above, and a 240×280 panel profile.
-4. **Adapt the panel backend** — preserve the upstream `rsk_ui::scene::FrameTarget` contract while implementing the 1.69 ST7789V2 transport and Y offset.
+4. **Adapt the panel backend** — preserve the upstream `rsk_ui::scene::FrameTarget` contract while implementing the 1.69 ST7789V2 transport and Y offset. The upstream reference uses PIO for its 2.8-inch board; the 1.69 port should use its verified SPI1 transport unless a later measurement justifies another backend.
 5. **Adapt touch as a separate driver** — implement a CST816T report reader that returns the upstream `rsk_ui::Point`; add host tests for press/release, coordinate bounds and orientation.
 6. **Connect trusted flows** — wire the adapted panel/touch into `rsk_display::Ui` and `TouchPresence`, then make the firmware's `Presence` alias use that backend. Keep the original PIN verifier, retry counters, CTAPHID cancellation, presence timeout, and Allow/Deny ceremony logic.
 7. **Build and test the complete firmware** — preserve all existing USB/FIDO/CCID applets and run upstream tests plus board-specific tests before flashing.
