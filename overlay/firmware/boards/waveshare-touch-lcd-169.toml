@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Waveshare RP2350-Touch-LCD-1.69 — ST7789V2 + CST816T.
+[usb]
+vidpid = "RSKey"
+[led]
+kind = "none"
+[presence]
+source = "bootsel"
+[flash]
+size_mb = 16
+kvmain_kb = 1408
+[display]
+spi_freq_hz = 20000000
+cs = 9
+dc = 8
+rst = 13
+bl_pin = 25
+bl_pwm_slice = 4
+bl_pwm_channel = "B"
+tp_chip = "cst816t"
+tp_rst = 22
+i2c_freq_hz = 100000
+invert_colors = true
+color_order = "rgb"
