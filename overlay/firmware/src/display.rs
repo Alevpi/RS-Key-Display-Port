@@ -128,11 +128,19 @@ impl Touch {
     /// CST816T report: register 0x01, six bytes. Event 1 is the lift frame.
     #[cfg(display_tp = "cst816t")]
     fn read_cst816t_report(&mut self) -> Option<rsk_ui::Point> {
+        // A transient bus error must not silently turn into a missed tap. Keep
+        // the normal one-read path, retrying once only when the transaction fails.
         let mut buf = [0u8; 6];
-        match self.i2c.blocking_write_read(CST816T_ADDR, &[0x01], &mut buf) {
-            Ok(()) => rsk_ui::touch::parse_cst816t(&buf),
-            Err(_) => None,
+        for _ in 0..2 {
+            if self
+                .i2c
+                .blocking_write_read(CST816T_ADDR, &[0x01], &mut buf)
+                .is_ok()
+            {
+                return rsk_ui::touch::parse_cst816t(&buf);
+            }
         }
+        None
     }
 
     /// CST3530 read: nine-byte report at `0xD0070000`, acked by writing the bare
@@ -335,8 +343,6 @@ pub fn build(
 
     // CST816T uses a 10 ms low / 100 ms high reset. The CST328 and CST3530
     // share the reference-board pulse; only CST328 needs the normal-mode write.
-    tp_rst.set_high();
-    block_for(Duration::from_millis(10));
     tp_rst.set_low();
     block_for(Duration::from_millis(10));
     tp_rst.set_high();
