@@ -1,12 +1,13 @@
-name: Build integrated RS-Key firmware for Waveshare 1.69
+name: Build 025 - Device PIN onboarding for Waveshare 1.69
+run-name: Build 025 - Device PIN onboarding
 on:
   push:
-    branches: [integration/rs-key-169]
+    branches: [build-025-device-pin-onboarding]
   pull_request:
     branches: [main]
   workflow_dispatch:
 concurrency:
-  group: rs-key-169-${{ github.ref }}
+  group: rs-key-build-025-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,8 +27,6 @@ jobs:
           cp -a overlay/. upstream/
           test "$(git -C upstream rev-parse HEAD)" = "174509cbb5cb9552eee2addaa9834b0100457573"
           test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
-          # Nix flakes include Git-tracked source only. Stage and commit the overlay
-          # locally so the flake sees it; this commit exists only in this CI checkout.
           git -C upstream add -f \
             firmware/src/main.rs \
             firmware/src/display.rs \
@@ -38,11 +37,16 @@ jobs:
             crates/rsk-ui/src/touch.rs \
             crates/rsk-ui/src/render/backup.rs
           git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Waveshare 1.69 board overlay"
+      - name: Apply Build 025 Device PIN onboarding fix
+        run: |
+          python3 patches/build-025-device-pin-onboarding.py
+          git -C upstream add -f crates/rsk-display/src/lib.rs
+          git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "Build 025: re-enable Device PIN onboarding"
       - name: Install Nix
         uses: cachix/install-nix-action@v30
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build full RS-Key display firmware
+      - name: Build 025 full RS-Key display firmware
         working-directory: upstream
         env:
           BOARD: waveshare-touch-lcd-169
@@ -51,15 +55,15 @@ jobs:
           WAKE_PIN: none
           DISPLAY_TP_CHIP: cst816t
         run: nix build --impure .#firmware-display --print-build-logs
-      - name: Stage firmware outputs
+      - name: Stage Build 025 firmware outputs
         run: |
           mkdir -p artifacts
-          cp -L upstream/result/firmware-display.uf2 artifacts/
-          cp -L upstream/result/firmware-display.elf artifacts/
-      - name: Publish UF2 and ELF
+          cp -L upstream/result/firmware-display.uf2 artifacts/firmware-display-Build-025.uf2
+          cp -L upstream/result/firmware-display.elf artifacts/firmware-display-Build-025.elf
+      - name: Publish Build 025 UF2 and ELF
         uses: actions/upload-artifact@v4
         with:
-          name: rs-key-firmware-waveshare-169
+          name: RS-Key-Build-025-Waveshare-169
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
