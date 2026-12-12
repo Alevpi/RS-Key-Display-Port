@@ -1,0 +1,65 @@
+name: Build integrated RS-Key firmware for Waveshare 1.69
+on:
+  push:
+    branches: [integration/rs-key-169]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: rs-key-169-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port repository
+        uses: actions/checkout@v4
+      - name: Checkout pinned upstream RS-Key (read-only source)
+        uses: actions/checkout@v4
+        with:
+          repository: TheMaxMur/RS-Key
+          ref: 174509cbb5cb9552eee2addaa9834b0100457573
+          path: upstream
+      - name: Apply 1.69 board port in CI workspace only
+        run: |
+          cp -a overlay/. upstream/
+          test "$(git -C upstream rev-parse HEAD)" = "174509cbb5cb9552eee2addaa9834b0100457573"
+          test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
+          # Nix flakes include Git-tracked source only. Stage and commit the overlay
+          # locally so the flake sees it; this commit exists only in this CI checkout.
+          git -C upstream add -f \
+            firmware/src/main.rs \
+            firmware/src/display.rs \
+            firmware/src/display_panel.rs \
+            firmware/build.rs \
+            firmware/boards/waveshare-touch-lcd-169.toml \
+            crates/rsk-ui/src/lib.rs \
+            crates/rsk-ui/src/touch.rs \
+            crates/rsk-ui/src/render/backup.rs
+          git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Waveshare 1.69 board overlay"
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build full RS-Key display firmware
+        working-directory: upstream
+        env:
+          BOARD: waveshare-touch-lcd-169
+          LED_KIND: none
+          FLASH_SIZE: 16M
+          WAKE_PIN: none
+          DISPLAY_TP_CHIP: cst816t
+        run: nix build --impure .#firmware-display --print-build-logs
+      - name: Stage firmware outputs
+        run: |
+          mkdir -p artifacts
+          cp -L upstream/result/firmware-display.uf2 artifacts/
+          cp -L upstream/result/firmware-display.elf artifacts/
+      - name: Publish UF2 and ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: rs-key-firmware-waveshare-169
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,67 @@
+name: Build 026 - RP2350 16 MiB flash wipe utility
+
+on:
+  push:
+    branches: [build-026-device-flash-wipe]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rs-key-build-026-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-wipe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port repository
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned RS-Key source
+        uses: actions/checkout@v4
+        with:
+          repository: TheMaxMur/RS-Key
+          ref: 174509cbb5cb9552eee2addaa9834b0100457573
+          path: upstream
+
+      - name: Apply exact Waveshare 1.69 board definition
+        run: |
+          install -D overlay/firmware/boards/waveshare-touch-lcd-169.toml upstream/firmware/boards/waveshare-touch-lcd-169.toml
+          git -C upstream add -f firmware/boards/waveshare-touch-lcd-169.toml
+          git -C upstream -c user.name="RS-Key Build CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only add Waveshare RP2350 Touch LCD 1.69 board"
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build RAM-only wiper for exactly 16 MiB
+        working-directory: upstream
+        env:
+          BOARD: waveshare-touch-lcd-169
+          FLASH_SIZE: 16M
+          LED_KIND: none
+        run: |
+          test "$(grep -A2 '^\[flash\]' firmware/boards/waveshare-touch-lcd-169.toml | grep 'size_mb = 16')" != ""
+          nix develop -c env BOARD=waveshare-touch-lcd-169 FLASH_SIZE=16M LED_KIND=none cargo build --locked --release -p rsk-wipe
+
+      - name: Convert ELF to UF2 and inspect image definition
+        working-directory: upstream
+        run: |
+          nix develop -c picotool uf2 convert target/thumbv8m.main-none-eabihf/release/rsk-wipe -t elf rsk-wipe-Build-026.uf2
+          nix develop -c picotool info -a rsk-wipe-Build-026.uf2
+          readelf -l target/thumbv8m.main-none-eabihf/release/rsk-wipe
+
+      - name: Publish Build 026 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RS-Key-Build-026-Waveshare-169-Flash-Wipe
+          path: |
+            upstream/rsk-wipe-Build-026.uf2
+            upstream/target/thumbv8m.main-none-eabihf/release/rsk-wipe
+          if-no-files-found: error
+          retention-days: 30
