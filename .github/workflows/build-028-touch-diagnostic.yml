@@ -26,13 +26,13 @@ jobs:
           test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
           git -C upstream add -f firmware/src/main.rs firmware/src/display.rs firmware/src/display_panel.rs firmware/build.rs firmware/boards/waveshare-touch-lcd-169.toml crates/rsk-ui/src/lib.rs crates/rsk-ui/src/touch.rs crates/rsk-ui/src/render/backup.rs
           git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Waveshare 1.69 diagnostic overlay"
-      - name: Run display and touch parser tests
-        working-directory: upstream
-        run: nix develop -c cargo test --locked --target x86_64-unknown-linux-gnu -p rsk-display --lib
       - name: Install Nix
         uses: cachix/install-nix-action@v30
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run display and touch parser tests
+        working-directory: upstream
+        run: nix develop -c cargo test --locked --target x86_64-unknown-linux-gnu -p rsk-display --lib
       - name: Build diagnostic firmware
         working-directory: upstream
         env:
