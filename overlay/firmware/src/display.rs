@@ -14,6 +14,8 @@ use core::cell::RefCell;
 
 use display_panel::{ColorInversion, ColorOrder};
 use embassy_rp::gpio::{Input, Output};
+use embedded_graphics::{mono_font::{ascii::FONT_6X10, MonoTextStyle}, pixelcolor::Rgb565, prelude::*, text::Text};
+use alloc::format;
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
 use embassy_rp::peripherals::I2C1;
 use embassy_rp::pwm::{Config as PwmConfig, Pwm};
@@ -78,6 +80,8 @@ pub struct PanelHw {
 pub struct TouchHw {
     pub i2c: I2c<'static, I2C1, I2cBlocking>,
     pub rst: Output<'static>,
+    /// CST816T active-low touch interrupt (GPIO21 on the Waveshare 1.69 board).
+    pub int: Input<'static>,
 }
 
 /// PWM config for the GPIO16 backlight: 8-bit `top`, non-inverted (high = lit), with
@@ -125,22 +129,26 @@ impl Touch {
         pt
     }
 
+    /// Read the six-byte CST816T report at register 0x01. Raw bytes are kept
+    /// separate from parsing so diagnostics can distinguish bus failures from
+    /// invalid reports and coordinate decoding.
+    #[cfg(display_tp = "cst816t")]
+    fn read_cst816t_raw(&mut self, buf: &mut [u8; 6]) -> bool {
+        for _ in 0..2 {
+            if self.i2c.blocking_write_read(CST816T_ADDR, &[0x01], buf).is_ok() {
+                return true;
+            }
+        }
+        false
+    }
+
     /// CST816T report: register 0x01, six bytes. Event 1 is the lift frame.
     #[cfg(display_tp = "cst816t")]
     fn read_cst816t_report(&mut self) -> Option<rsk_ui::Point> {
-        // A transient bus error must not silently turn into a missed tap. Keep
-        // the normal one-read path, retrying once only when the transaction fails.
         let mut buf = [0u8; 6];
-        for _ in 0..2 {
-            if self
-                .i2c
-                .blocking_write_read(CST816T_ADDR, &[0x01], &mut buf)
-                .is_ok()
-            {
-                return rsk_ui::touch::parse_cst816t(&buf);
-            }
-        }
-        None
+        self.read_cst816t_raw(&mut buf)
+            .then(|| rsk_ui::touch::parse_cst816t(&buf))
+            .flatten()
     }
 
     /// CST3530 read: nine-byte report at `0xD0070000`, acked by writing the bare
@@ -321,6 +329,7 @@ pub fn build(
     let TouchHw {
         i2c,
         rst: mut tp_rst,
+        int: tp_int,
     } = touch;
 
     // ST7789 240x320 portrait. Inversion and color order from board config.
@@ -358,12 +367,40 @@ pub fn build(
         touch
     };
 
-    let hooks = DisplayHooks {
-        bl,
-        tp_rst,
-        wake_btn,
-    };
-    Ui::new(panel, touch, hooks, info, cells)
+    // Build 028 is diagnostic-only: stop before RS-Key UI and FIDO/PIN flows.
+    run_touch_diagnostic(panel, touch, tp_int);
+}
+
+/// Build 028 diagnostic loop: raw report, decoded fields, parser result, I2C status,
+/// and active-low TP_INT. No PIN or credential data is read or displayed.
+#[cfg(display_tp = "cst816t")]
+fn run_touch_diagnostic(mut panel: Panel, mut touch: Touch, tp_int: Input<'static>) -> ! {
+    let style = MonoTextStyle::new(&FONT_6X10, Rgb565::WHITE);
+    loop {
+        let mut raw = [0u8; 6];
+        let i2c_ok = touch.read_cst816t_raw(&mut raw);
+        let fingers = raw[1] & 0x0F;
+        let event = (raw[2] >> 6) & 0x03;
+        let x = (u16::from(raw[2] & 0x0F) << 8) | u16::from(raw[3]);
+        let y = (u16::from(raw[4] & 0x0F) << 8) | u16::from(raw[5]);
+        let parsed = i2c_ok && rsk_ui::touch::parse_cst816t(&raw).is_some();
+        let int_state = if tp_int.is_low() { "LOW" } else { "HIGH" };
+        let raw_line = format!("RAW {:02X} {:02X} {:02X} {:02X} {:02X} {:02X}", raw[0], raw[1], raw[2], raw[3], raw[4], raw[5]);
+        let status_line = format!("I2C: {}   INT: {}", if i2c_ok { "OK" } else { "ERROR" }, int_state);
+        let finger_line = format!("FINGERS: {}  EVENT: {}", fingers, event);
+        let coord_line = format!("X: {}   Y: {}", x, y);
+        let parse_line = format!("PARSER: {}", if parsed { "TOUCH" } else { "NO TOUCH" });
+
+        let _ = panel.clear(Rgb565::BLACK);
+        let _ = Text::new("BUILD 028 TOUCH DIAG", Point::new(4, 14), style).draw(&mut panel);
+        let _ = Text::new(&status_line, Point::new(4, 42), style).draw(&mut panel);
+        let _ = Text::new(&raw_line, Point::new(4, 70), style).draw(&mut panel);
+        let _ = Text::new(&finger_line, Point::new(4, 98), style).draw(&mut panel);
+        let _ = Text::new(&coord_line, Point::new(4, 126), style).draw(&mut panel);
+        let _ = Text::new(&parse_line, Point::new(4, 154), style).draw(&mut panel);
+        let _ = Text::new("Tap screen; watch INT/X/Y", Point::new(4, 190), style).draw(&mut panel);
+        block_for(Duration::from_millis(100));
+    }
 }
 
 /// The ambient status screen. `#[embassy_executor::task]` cannot be generic, so
