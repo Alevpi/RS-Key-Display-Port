@@ -423,12 +423,12 @@ fn run_touch_diagnostic(mut panel: Panel, mut touch: Touch, tp_int: Input<'stati
 
         let mut coord_line = *b"X: 0000   Y: 0000";
         let mut value = x;
-        coord_line[6] = b'0' + (value / 1000) as u8;
+        coord_line[3] = b'0' + (value / 1000) as u8;
         value %= 1000;
-        coord_line[7] = b'0' + (value / 100) as u8;
+        coord_line[4] = b'0' + (value / 100) as u8;
         value %= 100;
-        coord_line[8] = b'0' + (value / 10) as u8;
-        coord_line[9] = b'0' + (value % 10) as u8;
+        coord_line[5] = b'0' + (value / 10) as u8;
+        coord_line[6] = b'0' + (value % 10) as u8;
         value = y;
         coord_line[13] = b'0' + (value / 1000) as u8;
         value %= 1000;
