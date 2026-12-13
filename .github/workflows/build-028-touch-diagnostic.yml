@@ -26,6 +26,11 @@ jobs:
           test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
           git -C upstream add -f firmware/src/main.rs firmware/src/display.rs firmware/src/display_panel.rs firmware/build.rs firmware/boards/waveshare-touch-lcd-169.toml crates/rsk-ui/src/lib.rs crates/rsk-ui/src/touch.rs crates/rsk-ui/src/render/backup.rs
           git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Waveshare 1.69 diagnostic overlay"
+      - name: Apply Build 027 PIN integration baseline
+        run: |
+          python3 patches/build-027-touch-pin-integration.py
+          git -C upstream add -f crates/rsk-display/src/lib.rs crates/rsk-display/src/pin.rs crates/rsk-ui/src/lib.rs crates/rsk-ui/src/render/pin.rs
+          git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Build 027 PIN integration baseline"
       - name: Install Nix
         uses: cachix/install-nix-action@v30
         with:
