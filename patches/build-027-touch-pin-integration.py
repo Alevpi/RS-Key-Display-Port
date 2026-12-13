@@ -15,13 +15,8 @@ def replace_once(path: str, old: str, new: str) -> None:
         )
     p.write_text(source.replace(old, new, 1))
 
-# A device without EF_DEVICE_PIN must keep offering the PIN setup screen even if an
-# earlier build persisted the old "declined" flag. A set PIN still enters the lock flow.
-replace_once(
-    "upstream/crates/rsk-display/src/lib.rs",
-    "let onboarding = !locked && !dcfg.pin_declined;",
-    "let onboarding = !locked;",
-)
+# Preserve upstream's remembered onboarding decision. A declined first-run offer
+# must not be shown again on every boot; a set Device PIN still enters the lock flow.
 
 # The keypad previously ignored OK below min_len with no visual feedback. Make that
 # deliberate no-op visible, while retaining the security minimum and all PIN checks.
