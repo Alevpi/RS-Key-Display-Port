@@ -81,6 +81,7 @@ pub struct TouchHw {
     pub i2c: I2c<'static, I2C1, I2cBlocking>,
     pub rst: Output<'static>,
     /// CST816T active-low touch interrupt (GPIO21 on the Waveshare 1.69 board).
+    #[cfg(display_tp = "cst816t")]
     pub int: Input<'static>,
 }
 
@@ -329,6 +330,7 @@ pub fn build(
     let TouchHw {
         i2c,
         rst: mut tp_rst,
+        #[cfg(display_tp = "cst816t")]
         int: tp_int,
     } = touch;
 
@@ -367,8 +369,17 @@ pub fn build(
         touch
     };
 
-    // Build 028 is diagnostic-only: stop before RS-Key UI and FIDO/PIN flows.
-    run_touch_diagnostic(panel, touch, tp_int);
+    // Build 028 is diagnostic-only on the CST816T board. Other display variants
+    // retain the normal RS-Key UI path.
+    #[cfg(display_tp = "cst816t")]
+    {
+        run_touch_diagnostic(panel, touch, tp_int)
+    }
+    #[cfg(not(display_tp = "cst816t"))]
+    {
+        let hooks = DisplayHooks { bl, tp_rst, wake_btn };
+        Ui::new(panel, touch, hooks, info, cells)
+    };
 }
 
 /// Build 028 diagnostic loop: raw report, decoded fields, parser result, I2C status,
