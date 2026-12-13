@@ -15,7 +15,6 @@ use core::cell::RefCell;
 use display_panel::{ColorInversion, ColorOrder};
 use embassy_rp::gpio::{Input, Output};
 use embedded_graphics::{mono_font::{ascii::FONT_6X10, MonoTextStyle}, pixelcolor::Rgb565, prelude::*, text::Text};
-use alloc::format;
 use embassy_rp::i2c::{Blocking as I2cBlocking, I2c};
 use embassy_rp::peripherals::I2C1;
 use embassy_rp::pwm::{Config as PwmConfig, Pwm};
@@ -395,20 +394,61 @@ fn run_touch_diagnostic(mut panel: Panel, mut touch: Touch, tp_int: Input<'stati
         let x = (u16::from(raw[2] & 0x0F) << 8) | u16::from(raw[3]);
         let y = (u16::from(raw[4] & 0x0F) << 8) | u16::from(raw[5]);
         let parsed = i2c_ok && rsk_ui::touch::parse_cst816t(&raw).is_some();
-        let int_state = if tp_int.is_low() { "LOW" } else { "HIGH" };
-        let raw_line = format!("RAW {:02X} {:02X} {:02X} {:02X} {:02X} {:02X}", raw[0], raw[1], raw[2], raw[3], raw[4], raw[5]);
-        let status_line = format!("I2C: {}   INT: {}", if i2c_ok { "OK" } else { "ERROR" }, int_state);
-        let finger_line = format!("FINGERS: {}  EVENT: {}", fingers, event);
-        let coord_line = format!("X: {}   Y: {}", x, y);
-        let parse_line = format!("PARSER: {}", if parsed { "TOUCH" } else { "NO TOUCH" });
+        let int_low = tp_int.is_low();
+
+        // Fixed-size ASCII buffers keep diagnostics allocation-free and avoid
+        // pulling formatting machinery into the TrustZone firmware link.
+        let mut raw_line = *b"RAW 00 00 00 00 00 00";
+        let mut i = 0;
+        while i < raw.len() {
+            let value = raw[i];
+            let at = 4 + i * 3;
+            raw_line[at] = b"0123456789ABCDEF"[(value >> 4) as usize];
+            raw_line[at + 1] = b"0123456789ABCDEF"[(value & 0x0F) as usize];
+            i += 1;
+        }
+
+        let status_line = match (i2c_ok, int_low) {
+            (true, true) => "I2C: OK   INT: LOW",
+            (true, false) => "I2C: OK   INT: HIGH",
+            (false, true) => "I2C: ERROR INT: LOW",
+            (false, false) => "I2C: ERROR INT: HIGH",
+        };
+
+        let mut finger_line = *b"FINGERS: 00  EVENT: 00";
+        finger_line[9] = b'0' + fingers / 10;
+        finger_line[10] = b'0' + fingers % 10;
+        finger_line[20] = b'0' + event / 10;
+        finger_line[21] = b'0' + event % 10;
+
+        let mut coord_line = *b"X: 0000   Y: 0000";
+        let mut value = x;
+        coord_line[6] = b'0' + (value / 1000) as u8;
+        value %= 1000;
+        coord_line[7] = b'0' + (value / 100) as u8;
+        value %= 100;
+        coord_line[8] = b'0' + (value / 10) as u8;
+        coord_line[9] = b'0' + (value % 10) as u8;
+        value = y;
+        coord_line[13] = b'0' + (value / 1000) as u8;
+        value %= 1000;
+        coord_line[14] = b'0' + (value / 100) as u8;
+        value %= 100;
+        coord_line[15] = b'0' + (value / 10) as u8;
+        coord_line[16] = b'0' + (value % 10) as u8;
+
+        let parse_line = if parsed { "PARSER: TOUCH" } else { "PARSER: NO TOUCH" };
+        let raw_text = core::str::from_utf8(&raw_line).unwrap_or("RAW FORMAT");
+        let finger_text = core::str::from_utf8(&finger_line).unwrap_or("FINGER FORMAT");
+        let coord_text = core::str::from_utf8(&coord_line).unwrap_or("COORD FORMAT");
 
         let _ = panel.clear(Rgb565::BLACK);
         let _ = Text::new("BUILD 028 TOUCH DIAG", Point::new(4, 14), style).draw(&mut panel);
-        let _ = Text::new(&status_line, Point::new(4, 42), style).draw(&mut panel);
-        let _ = Text::new(&raw_line, Point::new(4, 70), style).draw(&mut panel);
-        let _ = Text::new(&finger_line, Point::new(4, 98), style).draw(&mut panel);
-        let _ = Text::new(&coord_line, Point::new(4, 126), style).draw(&mut panel);
-        let _ = Text::new(&parse_line, Point::new(4, 154), style).draw(&mut panel);
+        let _ = Text::new(status_line, Point::new(4, 42), style).draw(&mut panel);
+        let _ = Text::new(raw_text, Point::new(4, 70), style).draw(&mut panel);
+        let _ = Text::new(finger_text, Point::new(4, 98), style).draw(&mut panel);
+        let _ = Text::new(coord_text, Point::new(4, 126), style).draw(&mut panel);
+        let _ = Text::new(parse_line, Point::new(4, 154), style).draw(&mut panel);
         let _ = Text::new("Tap screen; watch INT/X/Y", Point::new(4, 190), style).draw(&mut panel);
         block_for(Duration::from_millis(100));
     }
