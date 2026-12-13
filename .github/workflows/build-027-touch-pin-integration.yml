@@ -39,7 +39,7 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Run display and UI tests
         working-directory: upstream
-        run: nix develop -c cargo test --locked -p rsk-ui -p rsk-display --lib
+        run: nix develop -c cargo test --locked --target x86_64-unknown-linux-gnu -p rsk-ui -p rsk-display --lib
       - name: Build integrated RS-Key firmware
         working-directory: upstream
         env:
