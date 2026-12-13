@@ -1246,13 +1246,18 @@ async fn main(spawner: Spawner) {
             rst,
             bl,
         };
-        // CST816T TP_INT is active-low; pull it high while idle.
-        let tp_int = Input::new(
-            // SAFETY: GPIO21 is reserved for CST816T interrupt on this board.
-            unsafe { embassy_rp::gpio::AnyPin::steal(21) },
-            Pull::Up,
-        );
-        let touch = display::TouchHw { i2c, rst: tp_rst, int: tp_int };
+        #[cfg(display_tp = "cst816t")]
+        let touch = {
+            // CST816T TP_INT is active-low; pull it high while idle.
+            let tp_int = Input::new(
+                // SAFETY: GPIO21 is reserved for CST816T interrupt on this board.
+                unsafe { embassy_rp::gpio::AnyPin::steal(21) },
+                Pull::Up,
+            );
+            display::TouchHw { i2c, rst: tp_rst, int: tp_int }
+        };
+        #[cfg(not(display_tp = "cst816t"))]
+        let touch = display::TouchHw { i2c, rst: tp_rst };
         let info = display::DeviceInfo {
             version: device_release,
             chipid: u64::from_le_bytes(serial_id),
