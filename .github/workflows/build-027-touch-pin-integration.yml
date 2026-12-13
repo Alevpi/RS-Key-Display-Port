@@ -3,7 +3,7 @@ on:
   push:
     branches: [build-027-touch-pin-integration]
   pull_request:
-    branches: [main]
+    branches: [integration/rs-key-169]
   workflow_dispatch:
 concurrency:
   group: rs-key-build-027-${{ github.ref }}
