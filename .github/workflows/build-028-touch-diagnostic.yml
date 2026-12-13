@@ -2,6 +2,8 @@ name: Build 028 - CST816T touch diagnostics
 on:
   push:
     branches: [build-028-touch-diagnostic]
+  pull_request:
+    branches: [integration/rs-key-169]
   workflow_dispatch:
 concurrency:
   group: rs-key-build-028-${{ github.ref }}
