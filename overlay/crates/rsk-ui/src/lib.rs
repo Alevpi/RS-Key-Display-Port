@@ -499,8 +499,8 @@ pub const PIN_COLS: u16 = 3;
 pub const PIN_ROWS: u16 = 4;
 /// Key width.
 pub const PIN_KEY_W: u16 = 64;
-/// Key height.
-pub const PIN_KEY_H: u16 = 44;
+/// Key height. Leaves the 13px caption line below the bottom row on the 240x280 panel.
+pub const PIN_KEY_H: u16 = 42;
 // Origin recomputed to keep the grid horizontally centred at the design's 7px gap:
 // X0 = (PANEL_W − (3·PIN_KEY_W + 2·PIN_GAP_X)) / 2 = (240 − 206) / 2 = 17, so the left and
 // right margins match (a `pin_grid_is_horizontally_centred` test guards it).
