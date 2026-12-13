@@ -1156,7 +1156,7 @@ async fn main(spawner: Spawner) {
     // thread executor.
     #[cfg(feature = "display")]
     let display_ui = {
-        use embassy_rp::gpio::{Level, Output};
+        use embassy_rp::gpio::{Input, Level, Output, Pull};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
         use embassy_rp::pwm::Pwm;
 
@@ -1246,7 +1246,13 @@ async fn main(spawner: Spawner) {
             rst,
             bl,
         };
-        let touch = display::TouchHw { i2c, rst: tp_rst };
+        // CST816T TP_INT is active-low; pull it high while idle.
+        let tp_int = Input::new(
+            // SAFETY: GPIO21 is reserved for CST816T interrupt on this board.
+            unsafe { embassy_rp::gpio::AnyPin::steal(21) },
+            Pull::Up,
+        );
+        let touch = display::TouchHw { i2c, rst: tp_rst, int: tp_int };
         let info = display::DeviceInfo {
             version: device_release,
             chipid: u64::from_le_bytes(serial_id),
