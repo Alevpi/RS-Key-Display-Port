@@ -3,7 +3,7 @@ on:
   push:
     branches: [build-029-cst816t-touch-fix]
   pull_request:
-    branches: [integration/rs-key-169]
+    branches: [build-027-touch-pin-integration]
   workflow_dispatch:
 concurrency:
   group: rs-key-build-029-${{ github.ref }}
