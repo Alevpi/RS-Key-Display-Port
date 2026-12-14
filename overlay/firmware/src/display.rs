@@ -11,6 +11,7 @@
 //! PWM, the wake button and the firmware's own globals back in.
 
 use core::cell::RefCell;
+use core::sync::atomic::{AtomicBool, Ordering};
 
 use display_panel::{ColorInversion, ColorOrder};
 use embassy_rp::gpio::{Input, Output};
@@ -176,6 +177,24 @@ impl Touch {
     }
 }
 
+#[cfg(display_tp = "cst816t")]
+static CST816T_IRQ_PENDING: AtomicBool = AtomicBool::new(true);
+
+/// Capture CST816T's short active-low IRQ pulses without polling GPIO in the
+/// synchronous RS-Key TouchPad loop. The task only latches an event; I2C remains
+/// owned by Touch and is read from the existing RS-Key input path.
+#[cfg(display_tp = "cst816t")]
+#[embassy_executor::task]
+pub async fn cst816t_irq_task(mut int: Input<'static>) {
+    if int.is_low() {
+        CST816T_IRQ_PENDING.store(true, Ordering::Release);
+    }
+    loop {
+        int.wait_for_falling_edge().await;
+        CST816T_IRQ_PENDING.store(true, Ordering::Release);
+    }
+}
+
 impl TouchPad for Touch {
     /// Read the first finger's coordinate, if any, then clear the report so the
     /// controller serves the next one. Any I2C error reads as "no touch". The
@@ -185,7 +204,13 @@ impl TouchPad for Touch {
     /// here is rotation 0).
     fn read(&mut self) -> Option<rsk_ui::Point> {
         #[cfg(display_tp = "cst816t")]
-        { self.read_cst816t_report() }
+        {
+            if CST816T_IRQ_PENDING.swap(false, Ordering::AcqRel) {
+                self.read_cst816t_report()
+            } else {
+                None
+            }
+        }
         #[cfg(not(display_tp = "cst816t"))]
         { self.read_report() }
     }
