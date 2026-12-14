@@ -1,18 +1,18 @@
 diff --git a/crates/rsk-ui/src/render_tests.rs b/crates/rsk-ui/src/render_tests.rs
 --- a/crates/rsk-ui/src/render_tests.rs
 +++ b/crates/rsk-ui/src/render_tests.rs
-@@ -1525,7 +1525,7 @@
+@@ -1526,2 +1526,2 @@
 -    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the
 -    // last key row (grid bottom is y300; the caption sits in 300..320).
 +    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the
 +    // last key row; the caption is anchored to the bottom of the active panel.
-@@ -1538,7 +1538,7 @@
+@@ -1538,1 +1538,1 @@
 -        has_color(&d, Rect::new(0, 301, PANEL_W, PANEL_H - 301), theme::DANGER),
 +        has_color(&d, Rect::new(0, PANEL_H - 18, PANEL_W, 18), theme::DANGER),
-@@ -1547,7 +1547,7 @@
+@@ -1547,1 +1547,1 @@
 -            Rect::new(0, 301, PANEL_W, PANEL_H - 301),
 +            Rect::new(0, PANEL_H - 18, PANEL_W, 18),
-@@ -1600,7 +1600,7 @@
+@@ -1600,2 +1600,2 @@
 -    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).
 -    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);
 +    // The caption is anchored to the bottom of the active panel.
@@ -20,15 +20,12 @@ diff --git a/crates/rsk-ui/src/render_tests.rs b/crates/rsk-ui/src/render_tests.
 diff --git a/crates/rsk-ui/src/scene_tests.rs b/crates/rsk-ui/src/scene_tests.rs
 --- a/crates/rsk-ui/src/scene_tests.rs
 +++ b/crates/rsk-ui/src/scene_tests.rs
-@@ -632,7 +632,7 @@
- fn vertical_band_index_skips_earlier_records() {
+@@ -635,3 +635,4 @@
      let mut scene = Scene::default();
      scene.clear(Rgb565::BLACK).unwrap();
 +    let late_y = PANEL_H - 4;
      scene
-         .fill_solid(
-             &Rectangle::new(Point::new(0, 0), Size::new(4, 4)),
-@@ -643,7 +643,7 @@
+@@ -643,7 +644,7 @@
      scene
          .fill_solid(
 -            &Rectangle::new(Point::new(0, 300), Size::new(4, 4)),
@@ -36,7 +33,7 @@ diff --git a/crates/rsk-ui/src/scene_tests.rs b/crates/rsk-ui/src/scene_tests.rs
              Rgb565::GREEN,
          )
          .unwrap();
-@@ -650,10 +650,11 @@
+@@ -650,9 +651,10 @@
 -    let late = 300usize / BAND_H as usize;
 +    let late = usize::from(late_y / BAND_H);
 +    let band_y = late as u16 * BAND_H;
