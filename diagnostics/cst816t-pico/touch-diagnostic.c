@@ -113,7 +113,7 @@ static void lcd_init(void) {
     gpio_put(LCD_RST, 0); sleep_ms(10); gpio_put(LCD_RST, 1); sleep_ms(150);
     lcd_command(0x01, NULL, 0); sleep_ms(150);
     lcd_command(0x11, NULL, 0); sleep_ms(120);
-    const uint8_t madctl = 0x00; lcd_command(0x36, &madctl, 1);
+    const uint8_t madctl = 0x08; /* Match the RS-Key ST7789 BGR panel configuration. */ lcd_command(0x36, &madctl, 1);
     lcd_command(0x21, NULL, 0); /* board config: inverted colors */
     const uint8_t format = 0x55; lcd_command(0x3A, &format, 1);
     sleep_ms(10); lcd_command(0x13, NULL, 0); sleep_ms(10);
