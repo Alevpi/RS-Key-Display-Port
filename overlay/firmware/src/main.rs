@@ -353,6 +353,16 @@ const _: () = {
     }
 };
 
+// The 1.69-inch CST816T interrupt is hard-wired to GPIO21. It must not be
+// reassigned to the configurable backlight, wake button, or nuisance LED.
+#[cfg(all(feature = "display", display_tp = "cst816t"))]
+const _: () = assert!(
+    BUILD_DISPLAY_BL_PIN != 21
+        && (!BUILD_WAKE_ENABLED || BUILD_WAKE_PIN != 21)
+        && (!BUILD_USR_LED_ENABLED || BUILD_USR_LED_PIN != 21),
+    "GPIO21 is reserved for CST816T TP_INT on the Waveshare 1.69-inch board"
+);
+
 // Backlight PWM: the only valid (pin, slice, channel) combos on the RP2350.
 // Build.rs bakes the values; catch an unsupported combo at compile time so the
 // runtime `_ => unreachable!(...)` arm below is reachable only on a typo'd build.
@@ -1177,7 +1187,12 @@ async fn main(spawner: Spawner) {
         // them in an Embassy GPIO waiter and pass only a pending flag to TouchPad.
         #[cfg(display_tp = "cst816t")]
         {
-            let tp_int = Input::new(p.PIN_21, Pull::Up);
+            let tp_int = Input::new(
+                // SAFETY: GPIO21 is the board's fixed CST816T TP_INT; the const
+                // assertion above prevents the other configurable drivers claiming it.
+                unsafe { embassy_rp::gpio::AnyPin::steal(21) },
+                Pull::Up,
+            );
             spawner.spawn(display::cst816t_irq_task(tp_int).unwrap());
         }
 
