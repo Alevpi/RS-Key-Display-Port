@@ -2,7 +2,7 @@ name: Build 028 - Standalone CST816T diagnostic
 
 on:
   push:
-    branches: [build-028-standalone-touch-diagnostic]
+    branches: [build-028-standalone-touch-diagnostic-clean]
   pull_request:
     branches: [integration/rs-key-169]
     paths:
@@ -32,9 +32,23 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi picotool
+          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
 
-      # Build a secure-ARM RP2350 UF2; this job never enters the RS-Key Cargo/TrustZone build.\n      - name: Configure standalone RP2350 firmware
+      - name: Checkout picotool
+        uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/picotool
+          ref: 2.2.0
+          path: picotool
+
+      - name: Build and install picotool
+        run: |
+          cmake -S picotool -B picotool-build -DPICO_SDK_PATH="$GITHUB_WORKSPACE/pico-sdk" -DPICOTOOL_NO_LIBUSB=1 -DUSE_PRECOMPILED=ON
+          cmake --build picotool-build --parallel 2
+          sudo cmake --install picotool-build
+
+      # Build a secure-ARM RP2350 UF2; this job never enters the RS-Key Cargo/TrustZone build.
+      - name: Configure standalone RP2350 firmware
         run: cmake -S diagnostics/cst816t-pico -B build-touch-diagnostic -G Ninja -DPICO_SDK_PATH="$GITHUB_WORKSPACE/pico-sdk" -DPICO_BOARD=pico2 -DPICO_PLATFORM=rp2350-arm-s -DPICO_FLASH_SIZE_BYTES=16777216
 
       - name: Build UF2 and ELF
