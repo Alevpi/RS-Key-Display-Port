@@ -1,0 +1,11 @@
+--- a/firmware/build.rs
++++ b/firmware/build.rs
+@@
+-            "cst328" | "cst3530" => {}
++            "cst328" | "cst3530" | "cst816t" => {}
+@@
+-            other => panic!("DISPLAY_TP_CHIP: {other:?} (want cst328 or cst3530)"),
++            other => panic!("DISPLAY_TP_CHIP: {other:?} (want cst328, cst3530 or cst816t)"),
+@@
+-        println!("cargo:rustc-check-cfg=cfg(display_tp, values(\"cst328\", \"cst3530\"))");
++        println!("cargo:rustc-check-cfg=cfg(display_tp, values(\"cst328\", \"cst3530\", \"cst816t\"))");
