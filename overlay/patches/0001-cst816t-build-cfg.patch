@@ -1,3 +1,4 @@
+diff --git a/firmware/build.rs b/firmware/build.rs
 --- a/firmware/build.rs
 +++ b/firmware/build.rs
 @@ -619,7 +619,7 @@
