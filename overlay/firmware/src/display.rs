@@ -125,6 +125,18 @@ impl Touch {
         pt
     }
 
+    /// Initialize CST816T in point-reporting mode. The controller does not
+    /// guarantee periodic touch reports after reset until IRQ_CTL is configured.
+    /// 0x71 enables touch, state-change and gesture reports, matching Waveshare's
+    /// CST816S_ALL_Mode setup. Keep it awake and request a 1 ms IRQ pulse / 10 ms scan.
+    #[cfg(display_tp = "cst816t")]
+    fn init_cst816t(&mut self) {
+        let _ = self.i2c.blocking_write(CST816T_ADDR, &[0xFA, 0x71]);
+        let _ = self.i2c.blocking_write(CST816T_ADDR, &[0xED, 0x01]);
+        let _ = self.i2c.blocking_write(CST816T_ADDR, &[0xEE, 0x01]);
+        let _ = self.i2c.blocking_write(CST816T_ADDR, &[0xFE, 0x01]);
+    }
+
     /// CST816T report: register 0x01, six bytes. Event 1 is the lift frame.
     #[cfg(display_tp = "cst816t")]
     fn read_cst816t_report(&mut self) -> Option<rsk_ui::Point> {
@@ -350,7 +362,9 @@ pub fn build(
     block_for(Duration::from_millis(100));
     #[cfg(not(display_tp = "cst816t"))]
     block_for(Duration::from_millis(50));
-    let touch = Touch { i2c };
+    let mut touch = Touch { i2c };
+    #[cfg(display_tp = "cst816t")]
+    touch.init_cst816t();
     #[cfg(not(any(display_tp = "cst3530", display_tp = "cst816t")))]
     let touch = {
         let mut touch = touch;
