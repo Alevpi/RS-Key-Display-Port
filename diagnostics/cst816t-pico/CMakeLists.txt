@@ -1,10 +1,13 @@
 cmake_minimum_required(VERSION 3.13)
 
 set(PICO_BOARD pico2 CACHE STRING "RP2350A board")
-set(PICO_PLATFORM rp2350-arm-s CACHE STRING "RP2350 ARM secure platform")
-set(PICO_FLASH_SIZE_BYTES 16777216)
+set(PICO_PLATFORM rp2350-arm-s CACHE STRING "RP2350 secure ARM platform")
+set(PICO_FLASH_SIZE_BYTES 16777216 CACHE STRING "Waveshare 16 MiB flash")
 
-include(pico_sdk_import.cmake)
+if(NOT PICO_SDK_PATH)
+    message(FATAL_ERROR "PICO_SDK_PATH must point to the Raspberry Pi Pico SDK checkout")
+endif()
+include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
 project(rskey_touch_diagnostic C CXX ASM)
 set(CMAKE_C_STANDARD 11)
