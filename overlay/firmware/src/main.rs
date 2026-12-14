@@ -1156,7 +1156,7 @@ async fn main(spawner: Spawner) {
     // thread executor.
     #[cfg(feature = "display")]
     let display_ui = {
-        use embassy_rp::gpio::{Level, Output};
+        use embassy_rp::gpio::{Input, Level, Output, Pull};
         use embassy_rp::i2c::{Config as I2cConfig, I2c};
         use embassy_rp::pwm::Pwm;
 
@@ -1172,6 +1172,14 @@ async fn main(spawner: Spawner) {
         let mut i2c_cfg = I2cConfig::default();
         i2c_cfg.frequency = BUILD_DISPLAY_I2C_FREQ_HZ;
         let i2c = I2c::new_blocking(p.I2C1, p.PIN_7, p.PIN_6, i2c_cfg);
+
+        // CST816T asserts TP_INT (GPIO21) with short active-low pulses. Capture
+        // them in an Embassy GPIO waiter and pass only a pending flag to TouchPad.
+        #[cfg(display_tp = "cst816t")]
+        {
+            let tp_int = Input::new(p.PIN_21, Pull::Up);
+            spawner.spawn(display::cst816t_irq_task(tp_int).unwrap());
+        }
 
         let cs = Output::new(
             // SAFETY: a board-config panel pin that `main` hands to no other driver.
