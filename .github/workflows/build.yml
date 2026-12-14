@@ -46,6 +46,7 @@ jobs:
           cp ../port/overlay/crates/rsk-ui/src/touch.rs crates/rsk-ui/src/touch.rs
           cp ../port/overlay/firmware/boards/waveshare-touch-lcd-169.toml firmware/boards/waveshare-touch-lcd-169.toml
           git apply ../port/overlay/patches/0001-cst816t-build-cfg.patch
+          git apply ../port/overlay/patches/0002-panel-geometry-tests.patch
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
