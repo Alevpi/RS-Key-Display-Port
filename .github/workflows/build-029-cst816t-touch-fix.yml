@@ -1,0 +1,63 @@
+name: Build 029 - CST816T touch controller initialization
+on:
+  push:
+    branches: [build-029-touch-pin-integration]
+  pull_request:
+    branches: [integration/rs-key-169]
+  workflow_dispatch:
+concurrency:
+  group: rs-key-build-029-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout port repository
+        uses: actions/checkout@v4
+      - name: Checkout pinned RS-Key source
+        uses: actions/checkout@v4
+        with:
+          repository: TheMaxMur/RS-Key
+          ref: 174509cbb5cb9552eee2addaa9834b0100457573
+          path: upstream
+      - name: Apply Waveshare 1.69 overlay
+        run: |
+          cp -a overlay/. upstream/
+          test "$(git -C upstream rev-parse HEAD)" = "174509cbb5cb9552eee2addaa9834b0100457573"
+          test -f upstream/firmware/boards/waveshare-touch-lcd-169.toml
+          git -C upstream add -f firmware/src/main.rs firmware/src/display.rs firmware/src/display_panel.rs firmware/build.rs firmware/boards/waveshare-touch-lcd-169.toml crates/rsk-ui/src/lib.rs crates/rsk-ui/src/touch.rs crates/rsk-ui/src/render/backup.rs
+          git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only apply Waveshare 1.69 board overlay"
+      - name: Apply Build 029 PIN integration fixes
+        run: |
+          python3 patches/build-029-touch-pin-integration.py
+          git -C upstream add -f crates/rsk-display/src/lib.rs crates/rsk-display/src/pin.rs crates/rsk-ui/src/lib.rs crates/rsk-ui/src/render/pin.rs
+          git -C upstream -c user.name="RS-Key Port CI" -c user.email="ci@users.noreply.github.com" commit -m "CI-only Build 029 touch PIN integration"
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run display and UI tests
+        working-directory: upstream
+        run: nix develop -c cargo test --locked --target x86_64-unknown-linux-gnu -p rsk-display --lib
+      - name: Build integrated RS-Key firmware
+        working-directory: upstream
+        env:
+          BOARD: waveshare-touch-lcd-169
+          LED_KIND: none
+          FLASH_SIZE: 16M
+          WAKE_PIN: none
+          DISPLAY_TP_CHIP: cst816t
+        run: nix build --impure .#firmware-display --print-build-logs
+      - name: Stage Build 029 outputs
+        run: |
+          mkdir -p artifacts
+          cp -L upstream/result/firmware-display.uf2 artifacts/firmware-display-Build-029.uf2
+          cp -L upstream/result/firmware-display.elf artifacts/firmware-display-Build-029.elf
+      - name: Publish Build 029 firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: RS-Key-Build-029-Waveshare-169-CST816T-Touch-Fix
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30
