@@ -1,0 +1,72 @@
+name: Build 028 - Standalone CST816T diagnostic
+
+on:
+  push:
+    branches: [build-028-standalone-touch-diagnostic-clean]
+  pull_request:
+    branches: [integration/rs-key-169]
+    paths:
+      - "diagnostics/cst816t-pico/**"
+      - ".github/workflows/build-028-standalone-touch-diagnostic.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: rs-key-build-028-standalone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout diagnostic source
+        uses: actions/checkout@v4
+
+      - name: Checkout Raspberry Pi Pico SDK
+        uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.2.0
+          path: pico-sdk
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+
+      - name: Checkout picotool
+        uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/picotool
+          ref: 2.2.0
+          path: picotool
+
+      - name: Build and install picotool
+        run: |
+          cmake -S picotool -B picotool-build -DPICO_SDK_PATH="$GITHUB_WORKSPACE/pico-sdk" -DPICOTOOL_NO_LIBUSB=1 -DUSE_PRECOMPILED=ON
+          cmake --build picotool-build --parallel 2
+          sudo cmake --install picotool-build
+
+      # Build a secure-ARM RP2350 UF2; this job never enters the RS-Key Cargo/TrustZone build.
+      - name: Configure standalone RP2350 firmware
+        run: cmake -S diagnostics/cst816t-pico -B build-touch-diagnostic -G Ninja -DPICO_SDK_PATH="$GITHUB_WORKSPACE/pico-sdk" -DPICO_BOARD=pico2 -DPICO_PLATFORM=rp2350-arm-s -DPICO_FLASH_SIZE_BYTES=16777216
+
+      - name: Build UF2 and ELF
+        run: cmake --build build-touch-diagnostic --parallel 2
+
+      - name: Verify outputs
+        run: |
+          test -s build-touch-diagnostic/rskey-touch-diagnostic.uf2
+          test -s build-touch-diagnostic/rskey-touch-diagnostic.elf
+          sha256sum build-touch-diagnostic/rskey-touch-diagnostic.uf2 build-touch-diagnostic/rskey-touch-diagnostic.elf
+          picotool info build-touch-diagnostic/rskey-touch-diagnostic.elf
+
+      - name: Publish diagnostic firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: RS-Key-Build-028-Standalone-CST816T-Diagnostic
+          path: |
+            build-touch-diagnostic/rskey-touch-diagnostic.uf2
+            build-touch-diagnostic/rskey-touch-diagnostic.elf
+          if-no-files-found: error
+          retention-days: 30
