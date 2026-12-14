@@ -42,6 +42,7 @@ jobs:
           cp ../port/overlay/firmware/src/display.rs firmware/src/display.rs
           cp ../port/overlay/firmware/src/display_panel.rs firmware/src/display_panel.rs
           cp ../port/overlay/crates/rsk-ui/src/lib.rs crates/rsk-ui/src/lib.rs
+          cp ../port/overlay/crates/rsk-ui/src/render/backup.rs crates/rsk-ui/src/render/backup.rs
           cp ../port/overlay/crates/rsk-ui/src/touch.rs crates/rsk-ui/src/touch.rs
           cp ../port/overlay/firmware/boards/waveshare-touch-lcd-169.toml firmware/boards/waveshare-touch-lcd-169.toml
           git apply ../port/overlay/patches/0001-cst816t-build-cfg.patch
