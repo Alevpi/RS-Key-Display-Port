@@ -56,7 +56,7 @@ jobs:
 
       - name: Build TrustZone UF2
         working-directory: upstream
-        run: nix develop -c env BOARD=waveshare-touch-lcd-169 LED_KIND=none RSK_TZ_DISPLAY=1 WAKE_PIN=none ./scripts/build.sh
+        run: nix develop -c env BOARD=waveshare-touch-lcd-169 LED_KIND=none FLASH_SIZE=16M RSK_TZ_DISPLAY=1 WAKE_PIN=none ./scripts/build.sh
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
