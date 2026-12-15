@@ -65,30 +65,30 @@ jobs:
               if block.count(old) != 2:
                   raise SystemExit(f"PIN caption test: expected 2 rectangles, found {block.count(old)}")
               block = block.replace(old, "Rect::new(0, PANEL_H - 18, PANEL_W, 18)")
-              old_comment = "    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the\\n    // last key row (grid bottom is y300; the caption sits in 300..320)."
+              old_comment = "    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the\n    // last key row (grid bottom is y300; the caption sits in 300..320)."
               if old_comment not in block:
                   raise SystemExit("PIN caption test: expected comment not found")
               return block.replace(old_comment, "    // A wrong-PIN re-prompt carries a danger-coloured caption below the key grid.", 1)
 
           edit_function("crates/rsk-ui/src/render_tests.rs",
               "fn pin_caption_paints_below_the_grid_in_the_danger_colour() {",
-              "\\n#[test]", pin_caption)
+              "\n#[test]", pin_caption)
 
           def pin_info(block):
-              old = "    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).\\n    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);"
+              old = "    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).\n    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);"
               if old not in block:
                   raise SystemExit("PIN info caption test: expected strip not found")
-              return block.replace(old, "    // The caption occupies the bottom 18 pixels of the active panel.\\n    let strip = Rect::new(0, PANEL_H - 18, PANEL_W, 18);", 1)
+              return block.replace(old, "    // The caption occupies the bottom 18 pixels of the active panel.\n    let strip = Rect::new(0, PANEL_H - 18, PANEL_W, 18);", 1)
 
           edit_function("crates/rsk-ui/src/render_tests.rs",
               "fn pin_info_caption_paints_muted_not_danger() {",
-              "\\n#[test]", pin_info)
+              "\n#[test]", pin_info)
 
           def scene_test(block):
               replacements = [
-                  ("    scene.clear(Rgb565::BLACK).unwrap();", "    scene.clear(Rgb565::BLACK).unwrap();\\n    let late_y = PANEL_H - 4;"),
+                  ("    scene.clear(Rgb565::BLACK).unwrap();", "    scene.clear(Rgb565::BLACK).unwrap();\n    let late_y = PANEL_H - 4;"),
                   ("Point::new(0, 300)", "Point::new(0, late_y as i32)"),
-                  ("    let late = 300usize / BAND_H as usize;", "    let late = usize::from(late_y / BAND_H);\\n    let band_y = late as u16 * BAND_H;"),
+                  ("    let late = 300usize / BAND_H as usize;", "    let late = usize::from(late_y / BAND_H);\n    let band_y = late as u16 * BAND_H;"),
                   ("scene.raster_band(Rect::new(0, 296, 4, BAND_H), 296, BAND_H, &mut band);", "scene.raster_band(Rect::new(0, band_y, 4, BAND_H), band_y, BAND_H, &mut band);"),
                   ("    let index = 4 * 4 * 2;", "    let index = usize::from(late_y - band_y) * 4 * 2;"),
               ]
@@ -100,7 +100,7 @@ jobs:
 
           edit_function("crates/rsk-ui/src/scene_tests.rs",
               "fn vertical_band_index_skips_earlier_records() {",
-              "\\n#[test]", scene_test)
+              "\n#[test]", scene_test)
           PY
 
       - name: Install Nix
