@@ -46,7 +46,45 @@ jobs:
           cp ../port/overlay/crates/rsk-ui/src/touch.rs crates/rsk-ui/src/touch.rs
           cp ../port/overlay/firmware/boards/waveshare-touch-lcd-169.toml firmware/boards/waveshare-touch-lcd-169.toml
           git apply ../port/overlay/patches/0001-cst816t-build-cfg.patch
-          git apply ../port/overlay/patches/0002-panel-geometry-tests.patch
+          python3 - <<'PY'
+          from pathlib import Path
+
+          def replace_once(path, old, new):
+              p = Path(path)
+              text = p.read_text()
+              count = text.count(old)
+              if count != 1:
+                  raise SystemExit(f"{path}: expected one exact match, found {count}: {old!r}")
+              p.write_text(text.replace(old, new, 1))
+
+          replace_once("crates/rsk-ui/src/render_tests.rs",
+              "Rect::new(0, 301, PANEL_W, PANEL_H - 301)",
+              "Rect::new(0, PANEL_H - 18, PANEL_W, 18)")
+          replace_once("crates/rsk-ui/src/render_tests.rs",
+              "    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the\\n    // last key row (grid bottom is y300; the caption sits in 300..320).",
+              "    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the\\n    // last key row.")
+          replace_once("crates/rsk-ui/src/render_tests.rs",
+              "    // A fresh prompt (no caption) leaves that strip blank.",
+              "    // A fresh prompt (no caption) leaves that strip blank.")
+          replace_once("crates/rsk-ui/src/render_tests.rs",
+              "    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).\\n    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);",
+              "    // The caption is anchored to the bottom of the active panel.\\n    let strip = Rect::new(0, PANEL_H - 18, PANEL_W, 18);")
+          replace_once("crates/rsk-ui/src/scene_tests.rs",
+              "    scene.clear(Rgb565::BLACK).unwrap();",
+              "    scene.clear(Rgb565::BLACK).unwrap();\\n    let late_y = PANEL_H - 4;")
+          replace_once("crates/rsk-ui/src/scene_tests.rs",
+              "Point::new(0, 300)",
+              "Point::new(0, late_y as i32)")
+          replace_once("crates/rsk-ui/src/scene_tests.rs",
+              "    let late = 300usize / BAND_H as usize;",
+              "    let late = usize::from(late_y / BAND_H);\\n    let band_y = late as u16 * BAND_H;")
+          replace_once("crates/rsk-ui/src/scene_tests.rs",
+              "scene.raster_band(Rect::new(0, 296, 4, BAND_H), 296, BAND_H, &mut band);",
+              "scene.raster_band(Rect::new(0, band_y, 4, BAND_H), band_y, BAND_H, &mut band);")
+          replace_once("crates/rsk-ui/src/scene_tests.rs",
+              "    let index = 4 * 4 * 2;",
+              "    let index = usize::from(late_y - band_y) * 4 * 2;")
+          PY
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
