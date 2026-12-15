@@ -72,7 +72,7 @@ jobs:
 
           edit_function("crates/rsk-ui/src/render_tests.rs",
               "fn pin_caption_paints_below_the_grid_in_the_danger_colour() {",
-              "\\n}\\n", pin_caption)
+              "\\n#[test]", pin_caption)
 
           def pin_info(block):
               old = "    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).\\n    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);"
@@ -82,7 +82,7 @@ jobs:
 
           edit_function("crates/rsk-ui/src/render_tests.rs",
               "fn pin_info_caption_paints_muted_not_danger() {",
-              "\\n}\\n", pin_info)
+              "\\n#[test]", pin_info)
 
           def scene_test(block):
               replacements = [
@@ -100,7 +100,7 @@ jobs:
 
           edit_function("crates/rsk-ui/src/scene_tests.rs",
               "fn vertical_band_index_skips_earlier_records() {",
-              "\\n}\\n", scene_test)
+              "\\n#[test]", scene_test)
           PY
 
       - name: Install Nix
