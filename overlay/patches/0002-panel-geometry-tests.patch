@@ -25,7 +25,7 @@ diff --git a/crates/rsk-ui/src/scene_tests.rs b/crates/rsk-ui/src/scene_tests.rs
      scene.clear(Rgb565::BLACK).unwrap();
 +    let late_y = PANEL_H - 4;
      scene
-@@ -643,7 +644,7 @@
+@@ -642,6 +643,6 @@
      scene
          .fill_solid(
 -            &Rectangle::new(Point::new(0, 300), Size::new(4, 4)),
