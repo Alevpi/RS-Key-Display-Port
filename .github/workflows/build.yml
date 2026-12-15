@@ -103,6 +103,10 @@ jobs:
               "\n#[test]", scene_test)
           PY
 
+      - name: Check overlay diff formatting
+        working-directory: upstream
+        run: git diff --check
+
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa
 
