@@ -1,7 +1,7 @@
 diff --git a/crates/rsk-ui/src/render_tests.rs b/crates/rsk-ui/src/render_tests.rs
 --- a/crates/rsk-ui/src/render_tests.rs
 +++ b/crates/rsk-ui/src/render_tests.rs
-@@ -1527,2 +1527,2 @@
+@@ -1526,2 +1526,2 @@
 -    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the
 -    // last key row (grid bottom is y300; the caption sits in 300..320).
 +    // A wrong-PIN re-prompt carries a danger-coloured caption in the strip under the
