@@ -22,9 +22,12 @@ The C keypad prototype is not part of the authenticator firmware.
 
 ## Reproducible source
 
-CI checks out upstream commit `174509cbb5cb9552eee2addaa9834b0100457573`
-read-only, copies `overlay/` into that temporary workspace, and builds the
-full Rust firmware. No commit is sent to upstream.
+CI checks out upstream commit `2fdc02a0ac21fa4f9b4308224bff9b779ebb2274`
+read-only, applies the hardware-only overlay and the minimal CST816T build
+configuration patch, then runs the upstream TrustZone build pipeline. The UI
+crate's host tests run before the firmware build. No commit is sent upstream.
+The build workflow is `.github/workflows/build.yml`; its UF2 is published as a
+GitHub Actions artifact.
 
 The UF2 is unsigned; secure-boot signing remains a separate production step.
 A successful CI build is necessary but physical-board verification is still

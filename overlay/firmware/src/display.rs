@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 RS-Key contributors
 
-//! This board's trusted display: the Waveshare RP2350-Touch-LCD-2.8 (ST7789 over
+//! This board's trusted display: the Waveshare RP2350-Touch-LCD-1.69 (ST7789 over
 //! PIO serial output, CST328 touch over I2C1), plus the board verbs the flow asks for.
 //!
 //! The flow itself — which screen is shown when, the PIN pad, the Approve/Deny
@@ -323,7 +323,7 @@ pub fn build(
         rst: mut tp_rst,
     } = touch;
 
-    // ST7789 240x320 portrait. Inversion and color order from board config.
+    // ST7789V2 240x280 portrait. Inversion and color order from board config.
     let invert = if crate::BUILD_DISPLAY_INVERT_COLORS {
         ColorInversion::Inverted
     } else {

@@ -1,0 +1,44 @@
+diff --git a/crates/rsk-ui/src/render_tests.rs b/crates/rsk-ui/src/render_tests.rs
+--- a/crates/rsk-ui/src/render_tests.rs
++++ b/crates/rsk-ui/src/render_tests.rs
+@@ -1538,1 +1538,1 @@
+-        has_color(&d, Rect::new(0, 301, PANEL_W, PANEL_H - 301), theme::DANGER),
++        has_color(&d, Rect::new(0, PANEL_H - 18, PANEL_W, 18), theme::DANGER),
+@@ -1547,1 +1547,1 @@
+-            Rect::new(0, 301, PANEL_W, PANEL_H - 301),
++            Rect::new(0, PANEL_H - 18, PANEL_W, 18),
+@@ -1600,2 +1600,2 @@
+-    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).
+-    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);
++    // Keep the caption strip anchored to the bottom of the active panel.
++    let strip = Rect::new(0, PANEL_H - 18, PANEL_W, 18);
+diff --git a/crates/rsk-ui/src/scene_tests.rs b/crates/rsk-ui/src/scene_tests.rs
+--- a/crates/rsk-ui/src/scene_tests.rs
++++ b/crates/rsk-ui/src/scene_tests.rs
+@@ -634,3 +634,4 @@
+     let mut scene = Scene::default();
+     scene.clear(Rgb565::BLACK).unwrap();
++    let late_y = PANEL_H - 4;
+     scene
+@@ -642,6 +643,6 @@
+     scene
+         .fill_solid(
+-            &Rectangle::new(Point::new(0, 300), Size::new(4, 4)),
++            &Rectangle::new(Point::new(0, late_y as i32), Size::new(4, 4)),
+             Rgb565::GREEN,
+         )
+         .unwrap();
+@@ -650,9 +651,10 @@
+-    let late = 300usize / BAND_H as usize;
++    let late = usize::from(late_y / BAND_H);
++    let band_y = late as u16 * BAND_H;
+     assert_eq!(scene.band_first[late], SOLID_BYTES as u16);
+     assert_eq!(scene.band_end[late], (SOLID_BYTES * 2) as u16);
+     scene.stream[0] = u8::MAX;
+     let mut band = [0u8; BAND_BYTES];
+-    scene.raster_band(Rect::new(0, 296, 4, BAND_H), 296, BAND_H, &mut band);
++    scene.raster_band(Rect::new(0, band_y, 4, BAND_H), band_y, BAND_H, &mut band);
+     let green = Rgb565::GREEN.into_storage().to_be_bytes();
+-    let index = 4 * 4 * 2;
++    let index = usize::from(late_y - band_y) * 4 * 2;
+     assert_eq!(&band[index..index + 2], &green);
