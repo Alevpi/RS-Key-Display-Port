@@ -10,7 +10,7 @@ diff --git a/crates/rsk-ui/src/render_tests.rs b/crates/rsk-ui/src/render_tests.
 @@ -1600,2 +1600,2 @@
 -    // The strip under the grid (grid bottom is y300; the caption sits in 301..320).
 -    let strip = Rect::new(0, 301, PANEL_W, PANEL_H - 301);
-+    // The caption is anchored to the bottom of the active panel.
++    // Keep the caption strip anchored to the bottom of the active panel.
 +    let strip = Rect::new(0, PANEL_H - 18, PANEL_W, 18);
 diff --git a/crates/rsk-ui/src/scene_tests.rs b/crates/rsk-ui/src/scene_tests.rs
 --- a/crates/rsk-ui/src/scene_tests.rs
