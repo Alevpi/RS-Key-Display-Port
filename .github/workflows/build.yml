@@ -126,7 +126,7 @@ jobs:
           replace_exact("crates/rsk-ui/src/render_contract_tests.rs",
               "EgPoint::new(228, 274)", "EgPoint::new(228, NAV_TOP as i32 - 10)")
           replace_exact("crates/rsk-ui/src/render_contract_tests.rs",
-              "EgPoint::new(120, 261)", "EgPoint::new(120, PAGER_PREV_RECT.y as i32 + PAGER_PREV_RECT.h as i32 / 2 - 1)")
+              "EgPoint::new(120, 261)", "EgPoint::new(120, PAGER_PREV_RECT.y as i32 + PAGER_PREV_RECT.h as i32 / 2)")
 
           replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
               "Rect::new(8, 92, 224, 106)", "span")
