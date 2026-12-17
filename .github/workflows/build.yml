@@ -101,6 +101,61 @@ jobs:
           edit_function("crates/rsk-ui/src/scene_tests.rs",
               "fn vertical_band_index_skips_earlier_records() {",
               "\n#[test]", scene_test)
+
+          def replace_exact(path, old, new, expected=1):
+              p = Path(path)
+              source = p.read_text()
+              count = source.count(old)
+              if count != expected:
+                  raise SystemExit(f"{path}: expected {expected} matches for {old!r}, found {count}")
+              p.write_text(source.replace(old, new))
+
+          # The upstream tests contain literal 240x320 geometry. The Waveshare 1.69
+          # panel is 240x280, so keep the independent expected frames tied to the
+          # port's actual panel constants rather than changing the hardware geometry.
+          replace_exact("crates/rsk-ui/src/render/ceremony_helper_tests.rs",
+              "Rect::new(14, 248, 72, 56)", "Rect::new(14, crate::BTN_BAND_TOP, 72, crate::BTN_H)", 2)
+          replace_exact("crates/rsk-ui/src/render/ceremony_helper_tests.rs",
+              "Rect::new(98, 248, 128, 56)", "Rect::new(98, crate::BTN_BAND_TOP, 128, crate::BTN_H)", 2)
+
+          replace_exact("crates/rsk-ui/src/render/reset_tests.rs",
+              "Rect::new(14, 248, 212, 56)", "DEL_HOLD_RECT", 2)
+          replace_exact("crates/rsk-ui/src/render/reset_tests.rs",
+              "EgPoint::new(120, 276)", "EgPoint::new(120, DEL_HOLD_RECT.y as i32 + DEL_HOLD_RECT.h as i32 / 2)")
+
+          replace_exact("crates/rsk-ui/src/render_contract_tests.rs",
+              "EgPoint::new(228, 274)", "EgPoint::new(228, NAV_TOP as i32 - 10)")
+          replace_exact("crates/rsk-ui/src/render_contract_tests.rs",
+              "EgPoint::new(120, 261)", "EgPoint::new(120, PAGER_PREV_RECT.y as i32 + PAGER_PREV_RECT.h as i32 / 2)")
+
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "Rect::new(8, 92, 224, 106)", "span")
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "    for y in [127, 163] {\n        Line::new(EgPoint::new(20, y), EgPoint::new(220, y))\n            .into_styled(PrimitiveStyle::with_stroke(theme::DIVIDER, 1))\n            .draw(&mut expected)\n            .unwrap();\n    }",
+              "    for i in 1..3 {\n        let prev = crate::row_rect(92, i - 1);\n        let curr = crate::row_rect(92, i);\n        let y = (prev.y + crate::LIST_ROW_H + curr.y) / 2;\n        Line::new(EgPoint::new(first.x as i32 + 12, y as i32), EgPoint::new((first.x + first.w) as i32 - 12, y as i32))\n            .into_styled(PrimitiveStyle::with_stroke(theme::DIVIDER, 1))\n            .draw(&mut expected)\n            .unwrap();\n    }")
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "    crate::aa::rounded_rect(\n        &mut expected,\n        span,",
+              "    let first = crate::row_rect(92, 0);\n    let last = crate::row_rect(92, 2);\n    let span = Rect::new(first.x, first.y, first.w, last.y + last.h - first.y);\n    crate::aa::rounded_rect(\n        &mut expected,\n        span,")
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "Rectangle::new(EgPoint::new(0, 284), Size::new(240, 36))",
+              "Rectangle::new(EgPoint::new(0, NAV_TOP as i32), Size::new(PANEL_W as u32, NAV_H as u32))")
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "Line::new(EgPoint::new(0, 284), EgPoint::new(239, 284))",
+              "Line::new(EgPoint::new(0, NAV_TOP as i32), EgPoint::new(PANEL_W as i32 - 1, NAV_TOP as i32))")
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "Point::new(cx - 8, 288)", "Point::new(cx - 8, NAV_TOP + 4)")
+          replace_exact("crates/rsk-ui/src/render_geometry_tests.rs",
+              "EgPoint::new(i32::from(cx), 312)", "EgPoint::new(i32::from(cx), NAV_TOP as i32 + 28)")
+
+          replace_exact("crates/rsk-ui/src/render_tests.rs",
+              "crate::hit_success_done(crate::Point::new(120, 270))",
+              "crate::hit_success_done(crate::Point::new(DEL_HOLD_RECT.x + DEL_HOLD_RECT.w / 2, DEL_HOLD_RECT.y + DEL_HOLD_RECT.h / 2))")
+
+          replace_exact("crates/rsk-ui/src/scene_codec_tests.rs",
+              "    for (row, y) in [0, 32, 64, 96, 128, 160, 192, 224, 256, 288]\n        .into_iter()\n        .enumerate()\n    {\n        for (column, (x, width)) in [\n            (0, 32),\n            (32, 32),\n            (64, 32),\n            (96, 32),\n            (128, 32),\n            (160, 32),\n            (192, 32),\n            (224, 16),\n        ]\n        .into_iter()\n        .enumerate()\n        {\n            assert_eq!(damage_tile(column, row), Rect::new(x, y, width, 32));\n        }\n    }",
+              "    for row in 0..DAMAGE_ROWS {\n        let y = row as u16 * DAMAGE_TILE;\n        let height = DAMAGE_TILE.min(PANEL_H - y);\n        for column in 0..DAMAGE_COLS {\n            let x = column as u16 * DAMAGE_TILE;\n            let width = DAMAGE_TILE.min(PANEL_W - x);\n            assert_eq!(damage_tile(column, row), Rect::new(x, y, width, height));\n        }\n    }")
+          replace_exact("crates/rsk-ui/src/scene_frame_tests.rs",
+              "Size::new(240, 320)", "Size::new(PANEL_W as u32, PANEL_H as u32)")
           PY
 
       - name: Check overlay diff formatting
