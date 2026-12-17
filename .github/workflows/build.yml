@@ -114,9 +114,9 @@ jobs:
           # panel is 240x280, so keep the independent expected frames tied to the
           # port's actual panel constants rather than changing the hardware geometry.
           replace_exact("crates/rsk-ui/src/render/ceremony_helper_tests.rs",
-              "Rect::new(14, 248, 72, 56)", "Rect::new(14, BTN_BAND_TOP, 72, BTN_H)", 2)
+              "Rect::new(14, 248, 72, 56)", "Rect::new(14, crate::BTN_BAND_TOP, 72, crate::BTN_H)", 2)
           replace_exact("crates/rsk-ui/src/render/ceremony_helper_tests.rs",
-              "Rect::new(98, 248, 128, 56)", "Rect::new(98, BTN_BAND_TOP, 128, BTN_H)", 2)
+              "Rect::new(98, 248, 128, 56)", "Rect::new(98, crate::BTN_BAND_TOP, 128, crate::BTN_H)", 2)
 
           replace_exact("crates/rsk-ui/src/render/reset_tests.rs",
               "Rect::new(14, 248, 212, 56)", "DEL_HOLD_RECT", 2)
